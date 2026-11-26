@@ -1,0 +1,268 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MovieMatch - Trouve ton film</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#10111b;color:white;font-family:Arial,sans-serif}
+header{padding:25px 7%;display:flex;justify-content:space-between;align-items:center;background:#171827}
+.logo{font-size:27px;font-weight:bold;color:#a78bfa}
+nav a{color:white;text-decoration:none;margin-left:20px}
+.hero{text-align:center;padding:65px 20px;background:linear-gradient(135deg,#242044,#11121e)}
+.hero h1{font-size:42px;margin-bottom:15px}
+.hero p{color:#c3bdd9;margin-bottom:25px}
+input,select{padding:13px;border:1px solid #44415c;border-radius:8px;background:#242538;color:white}
+input{width:260px;max-width:90%}
+button{padding:12px 18px;border:0;border-radius:8px;background:#8b5cf6;color:white;cursor:pointer;font-weight:bold}
+button:hover{background:#7043d5}
+section{padding:35px 7%}
+h2{margin-bottom:22px}
+.filters{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:25px}
+.movies{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:22px}
+.card{background:#1d1e2e;border-radius:12px;overflow:hidden;transition:.2s}
+.card:hover{transform:translateY(-5px)}
+.poster{width:100%;height:245px;object-fit:cover;background:#292a3d}
+.card-info{padding:14px}
+.card h3{font-size:17px;margin-bottom:9px}
+.rating{color:#facc15;margin-bottom:10px}
+.tag{font-size:12px;color:#c4b5fd;margin-bottom:10px}
+.card button{width:100%;margin-top:7px}
+.panel{background:#1d1e2e;padding:22px;border-radius:12px;margin-top:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:15px}
+.stat{background:#292a40;padding:20px;border-radius:10px}
+.stat strong{font-size:25px;color:#a78bfa;display:block;margin-top:8px}
+.bar{background:#34354b;height:13px;border-radius:10px;overflow:hidden;margin:12px 0}
+.fill{background:#8b5cf6;height:100%;border-radius:10px}
+footer{text-align:center;padding:30px;color:#999}
+.hidden{display:none}
+@media(max-width:600px){.hero h1{font-size:30px}nav a{margin-left:8px;font-size:13px}}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">🎬 MovieMatch</div>
+ <nav>
+  <a href="#films">Films</a>
+  <a href="#analyse">Analyses</a>
+  <a href="#simulation">Simulation</a>
+ </nav>
+</header>
+
+<div class="hero">
+ <h1>Quel film regarder ce soir ?</h1>
+ <p>Découvre les films qui correspondent à tes envies.</p>
+ <input id="search" placeholder="Rechercher un film..." oninput="displayMovies()">
+</div>
+
+<section id="films">
+ <h2>🍿 Découvre les films</h2>
+ <div class="filters">
+  <select id="genre" onchange="displayMovies()">
+   <option value="Tous">Tous les genres</option>
+   <option>Action</option>
+   <option>Science-fiction</option>
+   <option>Drame</option>
+   <option>Thriller</option>
+   <option>Animation</option>
+  </select>
+
+  <select id="minimum" onchange="displayMovies()">
+   <option value="0">Toutes les notes</option>
+   <option value="6">Minimum 6/10</option>
+   <option value="7">Minimum 7/10</option>
+   <option value="8">Minimum 8/10</option>
+  </select>
+ </div>
+
+ <div class="movies" id="movies"></div>
+ <p id="empty" class="hidden">Aucun film trouvé.</p>
+</section>
+
+<section id="analyse">
+ <h2>📊 Analyse des films</h2>
+
+ <div class="stats">
+  <div class="stat">Nombre de films<strong id="count">0</strong></div>
+  <div class="stat">Note moyenne<strong id="average">0/10</strong></div>
+  <div class="stat">Films recommandés<strong id="recommended">0</strong></div>
+ </div>
+
+ <div class="panel">
+  <h3>Répartition par genre</h3>
+  <div id="genreStats"></div>
+ </div>
+
+ <div class="panel">
+  <h3>Nos règles d'analyse</h3>
+  <p>⭐ Note supérieure ou égale à 7,5 : très bien noté.</p><br>
+  <p>⚠️ Note inférieure à 6 : note faible.</p><br>
+  <p>💜 Genre préféré : bonus de compatibilité.</p>
+ </div>
+</section>
+
+<section id="simulation">
+ <h2>🎯 Simulateur de recommandations</h2>
+
+ <div class="panel">
+  <p>Choisis ton genre préféré :</p><br>
+
+  <select id="preference" onchange="displayMovies()">
+   <option value="">Tous les genres</option>
+   <option>Action</option>
+   <option>Science-fiction</option>
+   <option>Drame</option>
+   <option>Thriller</option>
+   <option>Animation</option>
+  </select>
+
+  <br><br>
+  <p>Les scores de compatibilité évoluent selon tes préférences.</p>
+ </div>
+</section>
+
+<footer>
+ MovieMatch © 2026 — Projet étudiant
+ <p>Données de films fournies par TMDB.</p>
+ <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</footer>
+
+<script>
+
+// Mets ici ta clé API v3 TMDB
+const API_KEY = "20afa5d697f1ce31ad174ff9e437ce16";
+
+let films = [];
+
+// Correspondance des genres TMDB
+const genresTMDB = {
+  28: "Action",
+  878: "Science-fiction",
+  18: "Drame",
+  53: "Thriller",
+  16: "Animation"
+};
+
+async function chargerFilms() {
+  const url = `https://api.themoviedb.org/3/movie/popular?api_key=${API_KEY}&language=fr-FR&page=1`;
+
+  try {
+    const reponse = await fetch(url);
+
+    if (!reponse.ok) {
+      throw new Error("Erreur API : " + reponse.status);
+    }
+
+    const donnees = await reponse.json();
+
+    films = donnees.results.map(f => {
+      const genreTrouve = f.genre_ids
+        .map(id => genresTMDB[id])
+        .find(g => g) || "Autre";
+
+      return {
+        title: f.title,
+        genre: genreTrouve,
+        rating: f.vote_average,
+        year: f.release_date ? f.release_date.slice(0,4) : "Inconnue",
+        desc: f.overview || "Aucune description disponible.",
+        img: f.poster_path
+          ? "https://image.tmdb.org/t/p/w500" + f.poster_path
+          : "https://placehold.co/500x750"
+      };
+    });
+
+    displayMovies();
+
+  } catch (erreur) {
+    console.error(erreur);
+    document.getElementById("movies").innerHTML =
+      "<p>Impossible de charger les films. Vérifie la clé API et la connexion.</p>";
+  }
+}
+
+function compatibility(f) {
+ const pref = document.getElementById("preference").value;
+ let score = f.rating * 10;
+
+ if (pref && f.genre === pref) score += 15;
+
+ return Math.min(100, Math.round(score));
+}
+
+function displayMovies() {
+ const search = document.getElementById("search").value.toLowerCase();
+ const genre = document.getElementById("genre").value;
+ const minimum = Number(document.getElementById("minimum").value);
+
+ const filtered = films.filter(f =>
+  f.title.toLowerCase().includes(search) &&
+  (genre === "Tous" || f.genre === genre) &&
+  f.rating >= minimum
+ );
+
+ document.getElementById("movies").innerHTML = filtered.map(f => `
+ <div class="card">
+  <img class="poster" src="${f.img}" alt="${f.title}"
+  onerror="this.src='https://placehold.co/500x750/292a40/ffffff?text=Film'">
+
+  <div class="card-info">
+   <h3>${f.title}</h3>
+   <div class="rating">★ ${f.rating.toFixed(1)}/10</div>
+   <div class="tag">${f.genre} · ${f.year}</div>
+   <p>${f.desc}</p>
+
+   <p style="margin-top:10px;color:#c4b5fd">
+   Compatibilité : ${compatibility(f)}%
+   </p>
+
+   <div class="bar">
+    <div class="fill" style="width:${compatibility(f)}%"></div>
+   </div>
+
+   <p>${f.rating >= 7.5 ? "⭐ Très bien noté" : f.rating < 6 ? "⚠️ Note faible" : "👍 Note correcte"}</p>
+  </div>
+ </div>
+ `).join("");
+
+ document.getElementById("empty").classList.toggle("hidden", filtered.length > 0);
+
+ updateStats(filtered);
+}
+
+function updateStats(data) {
+ const avg = data.length
+  ? data.reduce((s,f) => s + f.rating, 0) / data.length
+  : 0;
+
+ document.getElementById("count").textContent = data.length;
+ document.getElementById("average").textContent = avg.toFixed(1) + "/10";
+ document.getElementById("recommended").textContent =
+  data.filter(f => f.rating >= 7.5).length;
+
+ const genres = ["Action","Science-fiction","Drame","Thriller","Animation"];
+
+ document.getElementById("genreStats").innerHTML = genres.map(g => {
+  const n = data.filter(f => f.genre === g).length;
+  const pct = data.length ? n / data.length * 100 : 0;
+
+  return `
+   <p>${g} (${n})</p>
+   <div class="bar">
+    <div class="fill" style="width:${pct}%"></div>
+   </div>
+  `;
+ }).join("");
+}
+
+// Lancement du chargement des films
+chargerFilms();
+
+</script>
+</body>
+</html>
